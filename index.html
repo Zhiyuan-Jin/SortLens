@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SortLens · 冒泡排序调试室</title>
+<style>
+:root{--ink:#17283f;--muted:#52647a;--blue:#2456d7;--line:#dce4ef;--green:#107961;--paper:#f5f7fb;--mono:Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}
+button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1.35;background:white;border:1px solid var(--line);border-radius:9px;padding:9px 14px;font-weight:600;transition:background .15s,box-shadow .15s}
+button:hover:enabled{background:#edf3ff}button:active:enabled{transform:translateY(1px)}button:disabled{opacity:.42;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #659bfc;outline-offset:3px}
+svg{display:block;width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.wrap{width:min(1176px,94%);margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}.nav,.brand,.row,.end,.title,.controls,.status,.tabs,.sample,.lang,.metrics,.legend{display:flex;align-items:center}
+.nav,.title,.row,.controls,.status{justify-content:space-between;gap:12px}
+.nav{height:68px}.brand{font-size:23px;font-weight:750;letter-spacing:-.7px;gap:10px}
+.brand svg{height:35px;width:35px}.brand b{color:var(--blue)}.end{gap:20px}
+.offline{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:7px}
+.offline:before{content:"";width:7px;height:7px;border-radius:50%;background:#119572;box-shadow:0 0 0 4px #e3f7ef}
+.lang{background:#eef2f8;padding:3px;border-radius:10px}
+.lang button{padding:5px 13px;border:0;background:transparent;color:var(--muted);font-size:14px;border-radius:7px}
+.lang button[aria-pressed=true]{color:var(--ink);background:#fff;box-shadow:0 1px 5px #1a35601a}
+.title{align-items:flex-end;margin:26px 0 22px}.eyebrow{font:bold 12px var(--mono);letter-spacing:1.6px;color:var(--blue);margin-bottom:7px}
+h1,h2,p{margin:0}h1{font-size:clamp(25px,3vw,34px);line-height:1.3;letter-spacing:-.7px}
+h2{font-size:18px;line-height:1.4;letter-spacing:-.25px}.sub{color:var(--muted);margin-top:5px}
+#progress{color:var(--green);font-weight:600;white-space:nowrap;font-size:14px}
+.tabs{gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.tabs button{flex:1;justify-content:flex-start;min-height:54px;padding:10px 15px;gap:10px;text-align:left;border-radius:12px}
+.tabs button[aria-pressed=true]{border:1px solid var(--blue);box-shadow:inset 0 0 0 1px var(--blue);color:#144cc7;background:#f0f5ff}
+.number{font:bold 13px var(--mono);color:#60748a;background:#edf1f7;border-radius:7px;padding:7px}.tabs [aria-pressed=true] .number{background:var(--blue);color:white}
+.tabs button:last-child .number,.tabs button.solved .number{background:#dcf6ef;color:var(--green)}
+.layout{display:grid;grid-template-columns:1.47fr 1fr;gap:18px;align-items:start}
+.card,.code{border:1px solid var(--line);background:white;border-radius:17px;box-shadow:0 3px 8px #132d5b04;min-width:0;overflow:hidden}
+.card{padding:20px 22px}.stack{display:grid;gap:16px;min-width:0}
+.metrics{gap:16px;font-size:13px;color:var(--muted)}.metrics strong{color:var(--ink);font:600 16px var(--mono);margin-left:5px}
+.chart{margin-top:16px;background:linear-gradient(180deg,#f8faff,#fcfdff);border-radius:12px;padding:8px 14px 0;position:relative}
+.bars{display:flex;align-items:stretch;justify-content:center;gap:clamp(3px,1vw,12px);height:224px}
+.col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;max-width:65px;flex:1;min-width:0}
+.value{font:bold clamp(13px,1.4vw,18px) var(--mono);margin-bottom:6px;color:#294a87}
+.bar{background:linear-gradient(180deg,#6291ff,#3667de);border-radius:7px 7px 1px 1px;width:100%;transition:height .25s ease;min-height:10px}
+.idx{font:13px var(--mono);color:#63768f;padding:9px 0}
+.active .bar{background:linear-gradient(#ffbd63,#f59436)}.active .value{color:#a75309}
+.fault .bar{background:#e26557}.fault .value{color:#aa362a}.ok .bar{background:#19a588}
+.legend{gap:16px;color:var(--muted);font-size:12px;margin:9px 0 14px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:9px;height:9px;border-radius:3px;background:#4479ee}.legend span+span i{background:#f9a340}
+.legend code{margin-left:auto;font:13px var(--mono)}.status{min-height:56px;padding:11px 13px;border-radius:10px;background:#eff5ff;color:#214e9d;justify-content:flex-start;line-height:1.4;font-size:14px}
+.status.good{color:#0a7157;background:#e6f8f2}.status.bad{color:#a43429;background:#fff0eb}
+.timeline{display:flex;align-items:center;gap:14px;margin:15px 0}.timeline input{flex:1;min-width:30px;accent-color:var(--blue);cursor:pointer;height:9px;padding:0;margin:0}
+#counter{font:14px var(--mono);color:var(--muted)}
+.controls{gap:8px}.controls button{padding:10px 12px;min-height:42px}
+.primary{color:white;background:var(--blue);border-color:var(--blue)}.primary:hover:enabled{background:#1747bd}
+#play{min-width:106px}.controls select{margin-left:auto;background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px;font:15px var(--mono);height:42px}
+.sample{gap:8px;margin:12px 0 9px}.sample input{width:100%;min-width:0;padding:10px 12px;border:1px solid #b9c9de;border-radius:9px;font:16px var(--mono)}
+.sample button{flex-shrink:0}.presets{display:flex;flex-wrap:wrap;gap:5px 14px}.text{color:var(--blue);font-size:14px;background:none;border:0;padding:5px 0}.text:hover:enabled{text-decoration:underline;background:none}
+.small{color:var(--muted);font-size:13px}.error{color:#b3322b;font-size:14px}
+.code{background:#142338;color:#d9e7fa;border:0}.code .row{padding:14px 17px;border-bottom:1px solid #2e405b}
+.file{font:14px var(--mono);display:flex;align-items:center;gap:8px}.file svg{color:#95b9ff}
+#modeTag{color:#fbd09a;background:#483a30;padding:4px 9px;font-size:12px;border-radius:6px}#modeTag.fixed{color:#97ead4;background:#16443f}
+#listing{padding:12px 0;overflow:auto;tab-size:2;font:14px/1.68 var(--mono)}
+.line{display:block;padding:0 14px 0 0;white-space:pre;border-left:3px solid transparent;width:max-content;min-width:100%}
+.ln{user-select:none;display:inline-block;width:38px;text-align:right;padding-right:12px;color:#8296b4}
+.line.current{background:#274574;border-color:#76a4ff}.current .ln{color:#c6dbff}.key{color:#c6a9ff}.literal{color:#89dfd5}
+.line.reveal{background:#543b30;border-color:#ffb15e}.line.patched{background:#184940;border-color:#68d9c0}
+#patch{margin-top:12px;display:grid;gap:8px}.choice{width:100%;text-align:left;justify-content:flex-start;padding:9px 12px;gap:10px;font:14px var(--mono);overflow-wrap:anywhere;white-space:normal}
+.choice b{background:#f0f3f8;color:#516985;padding:5px 7px;border-radius:6px;flex-shrink:0}.choice.wrong{border-color:#e77667;background:#fff5f0}.choice.right{border-color:#189e7e;background:#edfcf7}
+#feedback{margin-top:10px;font-size:14px}#feedback:empty{margin:0}.success{color:var(--green)}
+#solution{font:14px/1.6 var(--mono);overflow-wrap:anywhere}.spaced{margin-top:8px}
+footer{padding:22px 0;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:7px}
+@media(max-width:980px){.layout{grid-template-columns:1.25fr 1fr;gap:12px}.card{padding:16px}.tabs button{padding:10px;font-size:14px}.controls{flex-wrap:wrap}.metrics{gap:8px}.controls button{padding:9px}.metrics strong{margin-left:3px}.row{flex-wrap:wrap;gap:6px}.bars{height:205px}#listing{font-size:12px}}
+@media(max-width:820px){.wrap{width:min(94%,650px)}.layout{grid-template-columns:1fr;gap:14px}.tabs{gap:7px}.tabs button{flex:1 0 46%;min-height:48px}.nav{height:59px}.title{margin:18px 0 15px}.title{align-items:start;gap:7px;flex-direction:column}.stack{gap:14px}#listing{font-size:14px}.eyebrow{display:none}.bars{height:182px}.card{padding:16px}.brand{font-size:21px}}
+@media(max-width:520px){.offline{display:none}.lang button{padding:6px 10px}.controls button{padding:8px}.controls button span.stepText{display:none}.controls select{font-size:13px;padding:5px}#play{min-width:90px}.legend{gap:8px}.chart{padding:6px 7px 0}.metrics{font-size:12px}.metrics strong{font-size:14px}.tabs button{gap:7px;font-size:13px}.number{font-size:12px;padding:6px}.card{padding:14px}.title .sub{font-size:14px}#listing{font-size:clamp(11px,3.2vw,14px)}.bars.dense .value{font-size:11px}.row h2{font-size:17px}.bar{border-radius:4px 4px 0 0}.choice{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body>
+<header><div class="wrap nav">
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" stroke="none" fill="#2456d7"/><path d="M9 25V17 M15 25V9 M21 25V14" stroke="white" stroke-width="3.5"/><path d="M27 25V20" stroke="#7cf2cb" stroke-width="3.5"/></svg><span>Sort<b>Lens</b></span></div>
+<div class="end"><span class="offline" data-t="offline"></span><div class="lang"><button lang="zh-CN" id="zh">中文</button><button lang="de" id="de">Deutsch</button></div></div>
+</div></header>
+<main class="wrap">
+<div class="title"><div><div class="eyebrow">ALGORITHM LAB &nbsp; / &nbsp; JAVA</div><h1 data-t="title"></h1><p class="sub" data-t="sub"></p></div><div id="progress"></div></div>
+<div class="tabs" id="tabs"></div>
+<div class="layout">
+<div class="stack">
+<section class="card">
+<div class="row"><h2 data-t="visual"></h2><div class="metrics" id="metrics"></div></div>
+<div class="chart"><div id="bars" class="bars" role="img"></div></div>
+<div class="legend"><span><i></i><span data-t="value"></span></span><span id="pairLegend"><i></i><span data-t="pair"></span></span><code id="flag"></code></div>
+<div id="status" class="status" role="status"></div>
+<div class="timeline"><input id="seek" type="range" min="0" value="0" step="1"><span id="counter"></span></div>
+<div class="controls">
+<button id="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8 M4 4v6h6"/></svg></button>
+<button id="prev"><svg viewBox="0 0 24 24"><path d="M5 5v14 M19 5 9 12l10 7z"/></svg><span class="stepText" data-t="prev"></span></button>
+<button id="play" class="primary"></button>
+<button id="next"><span class="stepText" data-t="next"></span><svg viewBox="0 0 24 24"><path d="M19 5v14 M5 5l10 7-10 7z"/></svg></button>
+<select id="speed"><option value="1400">0.5×</option><option value="700" selected>1×</option><option value="350">2×</option><option value="175">4×</option></select>
+</div>
+</section>
+<section class="card">
+<div class="row"><h2><label for="input" data-t="array"></label></h2><button id="minimal" class="text" data-t="minimal"></button></div>
+<div class="sample"><input id="input" type="text" autocomplete="off" spellcheck="false" maxlength="160" aria-describedby="range error"><button id="load" data-t="load"></button></div>
+<div id="error" class="error" role="alert"></div><p class="small" id="range" data-t="range"></p>
+<div class="presets"><button class="text" id="rand" data-t="rand"></button><button class="text" id="reverse" data-t="reverse"></button><button class="text" id="duplicates" data-t="duplicates"></button><button class="text" id="sorted" data-t="sorted"></button></div>
+</section>
+</div>
+<div class="stack">
+<section class="code">
+<div class="row"><span class="file"><svg viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></svg>BubbleSort.java</span><span id="modeTag"></span></div>
+<div id="listing" tabindex="0" dir="ltr"></div>
+</section>
+<section class="card">
+<div class="row"><h2 id="task"></h2><button id="hint" class="text"></button></div>
+<p id="question" class="small spaced"></p>
+<div id="patch"></div><div id="feedback" aria-live="polite"></div><div id="solution"></div>
+</section>
+</div>
+</div>
+<footer><span data-t="shortcuts"></span><span>SortLens · MIT · v1.0</span></footer>
+</main>
+<script id="engine">
+// Pure trace engine. Each event contains the array AFTER that operation.
+const SortLens = (() => {
+  const modes = ['bound', 'once', 'flag', 'correct'];
+  function trace(input, mode) {
+    if (!modes.includes(mode)) throw new RangeError('mode');
+    const a = input.slice(), steps = [];
+    let pass = 0, swaps = 0, comparisons = 0, swapped = false;
+    function frame(kind, line, left = -1, pair = []) {
+      steps.push({kind, line, left, pair, pass, swaps, comparisons, swapped, values: a.slice()});
+    }
+    const n = a.length;
+    frame('start', 1);
+    for (let i = 0; i < (mode === 'once' ? Math.min(1, n - 1) : n - 1); i++) {
+      pass = i + 1;
+      swapped = false;
+      frame('pass', 3);
+      const limit = n - i - (mode === 'bound' ? 2 : 1);
+      for (let j = 0; j < limit; j++) {
+        const pair = [a[j], a[j + 1]];
+        const exchange = pair[0] > pair[1];
+        comparisons++;
+        swapped = mode === 'flag' ? exchange : swapped || exchange;
+        if (exchange) {
+          [a[j], a[j + 1]] = [a[j + 1], a[j]];
+          swaps++;
+        }
+        frame(exchange ? 'swap' : 'keep', exchange ? 10 : 6, j, pair);
+      }
+      frame(swapped ? 'continue' : 'break', 13);
+      if (!swapped) break;
+    }
+    frame('done', 15);
+    return steps;
+  }
+  function ordered(a) { return a.every((v, i) => i === 0 || a[i - 1] <= v); }
+  function parse(raw) {
+    const s = raw.trim();
+    if (s === '[]') return [];
+    if (!s || !/^[+-]?\d+(?:(?:\s*[,，]\s*|\s+)[+-]?\d+)*$/.test(s)) throw Error('syntax');
+    const values = s.split(/[\s,，]+/).map(Number);
+    if (values.length > 10 || values.some(x => Math.abs(x) > 99)) throw Error('range');
+    return values;
+  }
+  function suite(mode) {
+    let count = 0, passed = 0, first = null;
+    function check(a) {
+      count++;
+      if (ordered(trace(a, mode).at(-1).values)) passed++;
+      else if (!first) first = a;
+    }
+    for (let n = 0; n <= 4; n++) {
+      for (let k = 0; k < 3 ** n; k++) {
+        check(Array.from({length: n}, (_, i) => Math.floor(k / 3 ** (n - 1 - i)) % 3));
+      }
+    }
+    return {count, passed, first};
+  }
+  return {modes, trace, ordered, parse, suite};
+})();
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const words = {
+  offline:['离线可用','Offline nutzbar'],
+  title:['冒泡排序调试室','Bubble Sort im Debugger'],
+  sub:['逐步追踪数组的变化，找出错误，再用反例验证修复。','Verfolge die Schritte, finde den Fehler und prüfe deine Lösung mit Gegenbeispielen.'],
+  visual:['执行轨迹','Ablauf'], value:['数值','Wert'], pair:['刚比较的一对','Zuletzt verglichen'],
+  progress:['已修复','Behoben'], pass:['轮次','Durchlauf'], comparisons:['比较','Vergleiche'], swaps:['交换','Tausche'],
+  play:['播放','Start'], pause:['暂停','Pause'], replay:['重播','Erneut'], prev:['上一步','Zurück'], next:['下一步','Weiter'],
+  reset:['回到开头','Zum Anfang'], seek:['执行步骤','Schritt'], speed:['播放速度','Tempo'],
+  array:['输入数组','Eingabe'], minimal:['找最短反例','Kürzestes Gegenbeispiel'], load:['载入','Laden'],
+  range:['最多 10 个 −99 到 99 的整数，用逗号或空格分隔。输入 [] 测试空数组。','Bis zu 10 ganze Zahlen von −99 bis 99, mit Komma oder Leerzeichen getrennt. [] für ein leeres Array.'],
+  syntax:['请用逗号或空格分隔整数。空数组请写 []。','Ganze Zahlen mit Komma oder Leerzeichen trennen. Für ein leeres Array bitte [] eingeben.'],
+  rand:['随机数组','Zufällig'], reverse:['逆序','Absteigend'], duplicates:['重复值','Doppelte Werte'], sorted:['已排序','Sortiert'],
+  shortcuts:['快捷键　← → 单步移动　·　空格 播放或暂停','Tasten: ← → Schritt wechseln · Leertaste Start / Pause'],
+  hint:['显示提示','Hinweis'], hide:['收起提示','Ausblenden'], task:['修复挑战','Fehler beheben'],
+  fixed:['已修复','Behoben'], faulty:['待调试','Fehlerhaft'], reference:['正确版本','Referenz'], check:['测试结果','Testergebnis'],
+  undo:['还原本题','Aufgabe zurücksetzen'], more:['下一题','Nächste Aufgabe'],
+  start:['开始前，先猜一下哪两个数会留在错误的位置。','Welche Werte könnten am Ende noch falsch stehen?'],
+  refStart:['相邻元素逆序时就交换。每一轮都把当前最大值送到右端。','Vertausche benachbarte Werte in falscher Reihenfolge. Das Maximum wandert nach rechts.'],
+  begin:['开始新的一轮，将 swapped 重置为 false。','Ein neuer Durchlauf beginnt. Setze swapped auf false.'],
+  swap:['左边较大，交换这两个数。','Links steht der größere Wert. Tausche die beiden.'],
+  keep:['顺序正确，保持原位。','Die Reihenfolge stimmt. Beide bleiben stehen.'],
+  cont:['本轮结束。swapped 为 true，接着检查外层循环条件。','Durchlauf beendet. swapped ist true. Prüfe die äußere Schleifenbedingung.'],
+  stop:['swapped 为 false，循环在这里提前结束。','swapped ist false. Die Schleife endet vorzeitig.'],
+  done:['完成，结果按升序排列。','Fertig. Das Ergebnis ist aufsteigend sortiert.'],
+  lucky:['这组输入排对了，但代码仍有错误。试试最短反例。','Diese Eingabe klappt trotz Fehler. Probiere das kürzeste Gegenbeispiel.'],
+  fail:['排序失败，仍有逆序的相邻元素','Nicht sortiert. Dieses Paar steht noch falsch'],
+  good:['组测试通过','Tests bestanden'], domain:['枚举长度 0 到 4、元素取 0、1、2 的全部数组。','Alle Arrays der Länge 0 bis 4 mit den Werten 0, 1 und 2.'],
+  empty:['空数组','Leeres Array'], hintName:['提示','Hinweis'], tryAgain:['再试一次。','Noch einmal versuchen.'],
+  choose:['选出正确的替换代码。','Wähle die richtige Ersetzung.'], minFound:['已载入最短反例','Kürzestes Gegenbeispiel geladen'],
+  before:['修复前','Vorher'], after:['修复后','Nachher'], result:['结果','Ergebnis']
+};
+const exercises = [
+  {
+    label:['循环边界','Schleifengrenze'], line:4, input:[5, 2, 8, 3, 6, 1],
+    question:['第 4 行的内层循环，应该用哪个上界？','Welche obere Grenze braucht die innere Schleife in Zeile 4?'],
+    options:['j < n - 2 - i','j < n - 1 - i','j <= n - 1 - i'], correct:1,
+    hint:['每次都会访问 a[j + 1]。第一轮最后一个合法的 j 是多少？','Du greifst auf a[j + 1] zu. Wie groß darf j im ersten Durchlauf höchstens sein?'],
+    why:['首轮必须比较下标 n − 2 和 n − 1。每轮结束后，右端多一个就位的元素。','Im ersten Durchlauf muss das letzte Paar bei n − 2 und n − 1 verglichen werden. Danach steht rechts jeweils ein Wert mehr fest.'],
+    wrong:[['这是原来的条件，最后一对仍会漏掉。','Das ist die alte Bedingung. Das letzte Paar fehlt.'],null,['第一轮 j 能取到 n − 1，访问 a[n] 会越界。','Beim ersten Durchlauf wäre j = n − 1 möglich. a[n] liegt außerhalb des Arrays.']]
+  },
+  {
+    label:['循环轮数','Durchläufe'], line:2, input:[6, 4, 7, 2, 5, 1],
+    question:['第 2 行最多需要允许多少轮？','Wie viele Durchläufe muss Zeile 2 höchstens zulassen?'],
+    options:['i < Math.min(1, n - 1)','i < n - 2','i < n - 1'], correct:2,
+    hint:['从左向右扫描一轮，最右边的最小值能往左走几格？','Wie weit kann der kleinste Wert ganz rechts in einem Durchlauf nach links wandern?'],
+    why:['最小值每轮最多左移一格。从最右端到最左端，最坏需要 n − 1 轮。','Das Minimum wandert pro Durchlauf höchstens eine Stelle nach links. Von ganz rechts nach ganz links braucht es bis zu n − 1 Durchläufe.'],
+    wrong:[['一轮只能保证最大值就位，试试 [2, 1, 0]。','Ein Durchlauf sichert nur das Maximum. Probiere [2, 1, 0].'],['当数组长度为 2 时，循环一次也不会执行。','Bei Länge 2 würde die Schleife gar nicht laufen.'],null]
+  },
+  {
+    label:['提前退出','Früher Abbruch'], line:6, input:[4, 3, 1, 5, 7, 8],
+    question:['第 6 行怎样记住整轮是否发生过交换？','Wie merkt sich Zeile 6 einen Tausch während des gesamten Durchlaufs?'],
+    options:['swapped = swapped || gt;','swapped = gt;','swapped = swapped && gt;'], correct:0,
+    hint:['如果前面换过位置，但最后一对恰好有序，会发生什么？','Was passiert, wenn es zuvor einen Tausch gab, das letzte Paar aber schon stimmt?'],
+    why:['只要有一次交换，swapped 本轮就应保持为 true。只有整轮没有交换才可以提前结束。','Nach dem ersten Tausch muss swapped bis zum Ende des Durchlaufs true bleiben. Nur ohne Tausch darf die Schleife vorzeitig enden.'],
+    wrong:[null,['只记录最后一次比较，会丢掉前面的交换。','Nur der letzte Vergleich zählt. Frühere Tausche gehen verloren.'],['swapped 初始为 false，与运算会让它一直为 false。','swapped beginnt mit false. Mit && bleibt es immer false.']]
+  },
+  {label:['正确版本','Referenz'],input:[5, 2, 8, 3, 6, 1]}
+];
+let lang=0, tab=0, step=0, input=exercises[0].input, steps=[], timer=null;
+let solved=[false,false,false], picked=-1, hint=false, minimal=false;
+const tr = pair => pair[lang], t = key => tr(words[key]);
+const current = () => exercises[tab];
+const mode = () => solved[tab] ? 'correct' : SortLens.modes[tab];
+const arr = a => '[' + a.join(', ') + ']';
+const suites = Object.fromEntries(SortLens.modes.map(m => [m,SortLens.suite(m)]));
+function node(tag, name, text) {
+  const x = document.createElement(tag);
+  if (name) x.className = name;
+  if (text !== undefined) x.textContent = text;
+  return x;
+}
+function button(name, text, action) {
+  const x = node('button',name,text);
+  x.onclick = action;
+  return x;
+}
+function labels() {
+  document.documentElement.lang = lang ? 'de' : 'zh-CN';
+  document.title = 'SortLens · ' + t('title');
+  for(const e of document.querySelectorAll('[data-t]')) e.textContent=t(e.dataset.t);
+  for(const id of ['reset','prev','next','seek','speed']) {
+    $(id).title=t(id);
+    $(id).setAttribute('aria-label',t(id));
+  }
+  for(const id of ['zh','de']) $(id).setAttribute('aria-pressed',String((id==='zh') === !lang));
+  if ($('error').dataset.key) $('error').textContent=t($('error').dataset.key);
+  tabs();
+}
+function tabs() {
+  $('progress').textContent = t('progress') + '  ' + solved.filter(Boolean).length + ' / 3';
+  $('tabs').replaceChildren(...exercises.map((ex,i)=>{
+    const b=button(solved[i]?'solved':'',tr(ex.label),()=>{ if(tab!==i) select(i); });
+    b.prepend(node('span','number',i===3?'✓':solved[i]?'✓':'0'+(i+1)));
+    b.setAttribute('aria-pressed',String(tab===i));
+    return b;
+  }));
+}
+function listing() {
+  const m=mode();
+  const lines=[
+    'int n = a.length;',
+    'for (int i = 0; i < '+(m==='once'?'Math.min(1, n - 1)':'n - 1')+'; i++) {',
+    '  boolean swapped = false;',
+    '  for (int j = 0; j < n - '+(m==='bound'?'2':'1')+' - i; j++) {',
+    '    boolean gt = a[j] > a[j + 1];',
+    '    swapped = '+(m==='flag'?'':'swapped || ')+'gt;',
+    '    if (gt) {',
+    '      int tmp = a[j];',
+    '      a[j] = a[j + 1];',
+    '      a[j + 1] = tmp;',
+    '    }',
+    '  }',
+    '  if (!swapped) break;',
+    '}',
+    'return a;'
+  ];
+  $('listing').replaceChildren(...lines.map((l,i)=>{
+    const row=node('span','line');
+    row.append(node('span','ln',String(i+1)));
+    for (const token of l.split(/\b(int|boolean|if|for|return|break|false|\d+)\b/)) {
+      if (/^(int|boolean|if|for|return|break)$/.test(token)) row.append(node('span','key',token));
+      else if (/^(false|\d+)$/.test(token)) row.append(node('span','literal',token));
+      else row.append(token);
+    }
+    return row;
+  }));
+  $('modeTag').textContent=t(tab===3?'reference':solved[tab]?'fixed':'faulty');
+  $('modeTag').className=m==='correct'?'fixed':'';
+}
+function controls() {
+  const k=timer?'pause':step===steps.length-1?'replay':'play';
+  $('play').replaceChildren(node('span','',timer?'Ⅱ':'▶'),node('span','',t(k)));
+  $('play').setAttribute('aria-label',t(k));
+  $('prev').disabled=step===0;
+  $('next').disabled=step===steps.length-1;
+  $('seek').max=steps.length-1;
+  $('seek').value=step;
+  $('counter').textContent=step+' / '+(steps.length-1);
+}
+function display() {
+  const s=steps[step], a=s.values;
+  const done=s.kind==='done', bad=a.findIndex((v,i)=>i>0 && a[i-1]>v);
+  const low=Math.min(...a), high=Math.max(...a);
+  const bars=$('bars');
+  bars.className='bars'+(a.length>=8?' dense':'');
+  bars.setAttribute('aria-label',t('array')+' '+arr(a));
+  if(bars.children.length!==a.length || !a.length || !bars.querySelector('.col')) {
+    bars.replaceChildren(...a.map((v,i)=>{
+      const col=node('div','col');
+      col.append(node('div','value'),node('div','bar'),node('div','idx',String(i)));
+      return col;
+    }));
+    if(!a.length) bars.append(node('div','small',t('empty')));
+  }
+  a.forEach((v,i)=>{
+    const col=bars.children[i];
+    const focused=s.left>=0 && [s.left,s.left+1].includes(i);
+    const style=done?(bad<0?'ok':(i===bad||i===bad-1?'fault':'')):(focused?'active':'');
+    col.className='col '+style;
+    col.children[0].textContent=v;
+    col.children[1].style.height=(high===low?44:12+58*(v-low)/(high-low))+'%';
+  });
+  $('pairLegend').style.display=done?'none':'';
+  $('flag').textContent=step && !done?'swapped = '+s.swapped:'n = '+a.length;
+  $('metrics').replaceChildren(...['pass','comparisons','swaps'].map(k=>{
+    const v=node('span','',t(k)); v.append(node('strong','',s[k])); return v;
+  }));
+  let msg;
+  switch(s.kind) {
+    case 'start': msg=minimal?t('minFound')+' '+arr(a):t(mode()==='correct'?'refStart':'start');break;
+    case 'pass': msg=t('begin');break;
+    case 'swap': case 'keep':
+      msg=s.pair[0]+(s.kind==='swap'?' > ':' ≤ ')+s.pair[1]+' · '+t(s.kind);break;
+    case 'break': msg=t('stop');break;
+    case 'continue': msg=t('cont');break;
+    case 'done':
+      msg=bad>0?t('fail')+' · '+a[bad-1]+' > '+a[bad]:t(mode()==='correct'?'done':'lucky');break;
+  }
+  $('status').className='status'+(done?(bad>0?' bad':' good'):'');
+  $('status').textContent=msg;
+  Array.from($('listing').children).forEach((row,i)=>{
+    row.className='line'+(s.line===i+1?' current':'')+
+      (current().line===i+1?(solved[tab]?' patched':hint?' reveal':''):'');
+  });
+  controls();
+}
+function challenge() {
+  const ex=current(), isCorrect=mode()==='correct';
+  $('hint').style.display=isCorrect?'none':'';
+  $('hint').textContent=hint?t('hide'):t('hint');
+  $('hint').setAttribute('aria-expanded',String(hint));
+  $('task').textContent=t(isCorrect?'check':'task');
+  $('minimal').disabled=isCorrect;
+  $('patch').replaceChildren();
+  $('solution').replaceChildren();
+  const feedback=$('feedback');
+  feedback.textContent='';
+  feedback.className='';
+  if (isCorrect) {
+    const suite=suites.correct;
+    $('question').textContent=t('domain');
+    const before=tab===3?'':t('before')+' '+suites[SortLens.modes[tab]].passed+' / '+suite.count+' → ';
+    feedback.textContent=before+suite.passed+' / '+suite.count+' '+t('good');
+    feedback.className='success';
+    if(tab!==3) {
+      $('patch').append(node('p','',tr(ex.why)));
+      const row=node('div','row spaced');
+      row.append(button('text',t('undo'),()=>{solved[tab]=false;picked=-1;load(input);tabs()}));
+      const next=[1,2].map(n=>(tab+n)%3).find(i=>!solved[i]);
+      row.append(button('text',next===undefined?t('reference'):t('more'),()=>select(next??3)));
+      $('solution').append(row);
+    }
+    return;
+  }
+  $('question').textContent=tr(ex.question)+(hint?' '+tr(ex.hint):'');
+  ex.options.forEach((code,i)=>{
+    const b=button('choice'+(picked===i?' wrong':''),code,()=>{
+      pause();
+      picked=i;
+      if (i===ex.correct) {
+        solved[tab]=true;
+        hint=false;
+        load(input);
+        tabs();
+      } else {
+        challenge();
+        $('patch').children[i].focus({preventScroll:true});
+      }
+    });
+    b.prepend(node('b','',String.fromCharCode(65+i)));
+    $('patch').append(b);
+  });
+  if(picked>=0) {
+    feedback.textContent=tr(ex.wrong[picked])+' '+t('tryAgain');
+    feedback.className='error';
+  }
+}
+function pause() {
+  if(timer!==null) clearInterval(timer);
+  timer=null;
+  if(steps.length) controls();
+}
+function jump(i) {
+  pause();
+  step=Math.min(steps.length-1,Math.max(0,i));
+  display();
+}
+function play() {
+  if(timer!==null) {pause();return}
+  if(step===steps.length-1) step=0;
+  timer=setInterval(()=>{
+    if(++step===steps.length-1) pause();
+    display();
+  },Number($('speed').value));
+  display();
+}
+function load(a,isMinimal=false) {
+  pause();
+  input=a.slice();
+  minimal=isMinimal;
+  $('input').value=a.length?a.join(', '):'[]';
+  $('input').removeAttribute('aria-invalid');
+  $('error').textContent='';
+  $('error').dataset.key='';
+  steps=SortLens.trace(a,mode());
+  step=0;
+  listing(); challenge(); display();
+}
+function select(i) {
+  const retainInput=i===3;
+  tab=i; hint=false; picked=-1;
+  tabs(); load(retainInput?input:current().input);
+}
+function switchLang(i) {
+  lang=i;
+  labels(); listing(); challenge(); display();
+}
+$('zh').onclick=()=>switchLang(0);
+$('de').onclick=()=>switchLang(1);
+$('prev').onclick=()=>jump(step-1);
+$('next').onclick=()=>jump(step+1);
+$('play').onclick=play;
+$('reset').onclick=()=>jump(0);
+$('seek').oninput=e=>jump(Number(e.target.value));
+$('speed').onchange=()=>{if(timer!==null){ pause(); play(); }};
+$('hint').onclick=()=>{hint=!hint;challenge();display()};
+$('minimal').onclick=()=>load(suites[mode()].first,true);
+$('load').onclick=()=>{
+  pause();
+  let a;
+  try { a=SortLens.parse($('input').value); }
+  catch(e) {
+    $('error').dataset.key=e.message;
+    $('error').textContent=t(e.message);
+    $('input').setAttribute('aria-invalid','true');
+    $('input').focus();
+    return;
+  }
+  load(a);
+};
+$('input').onkeydown=e=>{ if(e.key==='Enter') $('load').click(); };
+$('rand').onclick=()=>load(Array.from({length:7},()=>Math.floor(Math.random()*19)-9));
+$('reverse').onclick=()=>load([6,5,4,3,2,1]);
+$('duplicates').onclick=()=>load([3,3,1,3,0,1]);
+$('sorted').onclick=()=>load([1,2,3,4,5,6]);
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches('button, input, select, textarea'))return;
+  if(e.key==='ArrowRight') jump(step+1);
+  else if(e.key==='ArrowLeft') jump(step-1);
+  else if(e.key===' ') play();
+  else return;
+  e.preventDefault();
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+labels();
+load(input);
+</script>
+</body>
+</html>
